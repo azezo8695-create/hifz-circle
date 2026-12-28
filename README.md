@@ -14,6 +14,6 @@
 
 ## التحميل
 
-[تحميل التطبيق](https://github.com/azezo8695-create/hifz-circle/releases/download/v1.1/hifz-circle.apk) — 37420 بايت (حوالي 37KB)
+[تحميل التطبيق](https://github.com/azezo8695-create/hifz-circle/releases/download/v1.1/hifz-circle.apk) — 41516 بايت (حوالي 41KB)
 
 صفحة التحميل: https://azezo8695-create.github.io/hifz-circle/
