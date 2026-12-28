@@ -1,0 +1,37 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حلقة التحفيظ — كلمة مرور جديدة</title>
+<style>body{font-family:system-ui,sans-serif;background:#fff;color:#14342a;text-align:center;padding:40px 18px;max-width:460px;margin:0 auto}
+h1{color:#0a4d38}label{display:block;text-align:right;font-size:13px;color:#5b7268;font-weight:700;margin:14px 0 5px}
+input{width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1.5px solid #dcebe3;font-size:16px}
+button{background:#0a6b4f;color:#fff;font-weight:800;padding:14px;border:0;border-radius:14px;font-size:16px;width:100%;margin-top:16px;cursor:pointer}
+#msg{margin-top:14px;line-height:1.9;font-size:14px}.err{color:#c0392b}.ok{color:#0a6b4f;font-weight:700}
+p{color:#5b7268;line-height:1.9}</style></head><body>
+<h1>حلقة التحفيظ</h1><p>اكتب كلمة مرور جديدة لحسابك، وبعدها ادخل بيها في التطبيق.</p>
+<label>كلمة المرور الجديدة</label><input id="p1" type="password" placeholder="6 أحرف على الأقل">
+<label>أعد كتابتها</label><input id="p2" type="password">
+<button onclick="save()">حفظ كلمة المرور</button><div id="msg"></div>
+<script>
+var SB="https://yovrzkunizvjxstzyiii.supabase.co";
+var KEY="sb_publishable_lGVh0tHLXhBhqIzLnge4ww_swQyH8Mw";
+var hp=new URLSearchParams(location.hash.replace(/^#/,""));
+var tok=hp.get("access_token");
+var msg=document.getElementById("msg");
+if(!tok||hp.get("type")!=="recovery"){msg.className="err";msg.textContent="رابط الاستعادة انتهى أو غير صحيح — اطلب رابطاً جديداً من التطبيق: نسيت كلمة المرور."}
+async function save(){
+  var a=document.getElementById("p1").value,b=document.getElementById("p2").value;
+  msg.className="err";
+  if(!tok){msg.textContent="رابط الاستعادة انتهى — اطلب رابطاً جديداً من التطبيق.";return}
+  if(a.length<6){msg.textContent="كلمة المرور 6 أحرف على الأقل";return}
+  if(a!==b){msg.textContent="الكلمتان ما متطابقتين";return}
+  msg.className="ok";msg.textContent="جارٍ الحفظ…";
+  try{
+    var r=await fetch(SB+"/auth/v1/user",{method:"PUT",
+      headers:{apikey:KEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},
+      body:JSON.stringify({password:a})});
+    if(!r.ok)throw new Error("x");
+    history.replaceState(null,"",location.pathname);
+    msg.textContent="✓ اتغيّرت كلمة المرور — افتح التطبيق وادخل بيها.";
+  }catch(e){msg.className="err";msg.textContent="تعذّر الحفظ — الرابط قد يكون انتهى، اطلب رابطاً جديداً من التطبيق."}
+}
+</script></body></html>
