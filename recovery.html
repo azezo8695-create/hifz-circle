@@ -1,0 +1,90 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حلقة التحفيظ — كلمة مرور جديدة</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#fff;color:#14342a;margin:0;padding:36px 18px}
+.card{max-width:430px;margin:0 auto}
+.badge{display:inline-block;background:#0a5c46;color:#fff;font-weight:700;padding:7px 16px;border-radius:999px;font-size:14px}
+h1{color:#0a4d38;font-size:30px;margin:22px 0 8px}
+p.sub{color:#5b7268;line-height:1.9;margin:0 0 22px}
+label{display:block;font-weight:700;margin:16px 0 7px}
+input{width:100%;padding:15px;border:1.5px solid #cfe3da;border-radius:14px;font-size:17px;background:#fbfdfc;color:#14342a}
+input:focus{outline:2px solid #0a6b4f;border-color:#0a6b4f}
+button{width:100%;margin-top:24px;background:#0a6b4f;color:#fff;border:0;font-weight:800;font-size:17px;padding:16px;border-radius:14px;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+#msg{margin-top:18px;line-height:1.9;font-weight:700;display:none}
+#msg.err{display:block;color:#b3261e}
+#msg.ok{display:block;color:#0a6b4f}
+</style></head><body><div class="card">
+<span class="badge">حلقة التحفيظ</span>
+<h1>كلمة مرور جديدة</h1>
+<p class="sub">اكتب كلمة المرور الجديدة مرتين، وبعدها ارجع للتطبيق وادخل بيها.</p>
+<label for="pw">كلمة المرور الجديدة</label>
+<input id="pw" type="password" autocomplete="new-password">
+<label for="pw2">تأكيد كلمة المرور</label>
+<input id="pw2" type="password" autocomplete="new-password">
+<button id="btn" type="button">حفظ كلمة المرور</button>
+<div id="msg" role="status"></div>
+</div>
+<script>
+var SB="https://yovrzkunizvjxstzyiii.supabase.co";
+var ANON="sb_publishable_lGVh0tHLXhBhqIzLnge4ww_swQyH8Mw";
+var token=null, code=null;
+function show(kind,text){var m=document.getElementById("msg");m.className=kind;m.textContent=text;}
+function parseLink(){
+  var hash=new URLSearchParams((location.hash||"").replace(/^#/,""));
+  var query=new URLSearchParams(location.search||"");
+  var err=hash.get("error_description")||query.get("error_description")||hash.get("error")||query.get("error");
+  if(err){show("err","رابط الاستعادة انتهى أو غير صحيح — اطلب رابطاً جديداً من التطبيق: نسيت كلمة المرور.");return false;}
+  token=hash.get("access_token");
+  code=query.get("code");
+  if(token&&(hash.get("type")==="recovery"||hash.get("type")==="signup"||!hash.get("type"))){
+    history.replaceState(null,"",location.pathname);
+    return true;
+  }
+  if(code){history.replaceState(null,"",location.pathname);return true;}
+  show("err","رابط الاستعادة انتهى أو غير صحيح — اطلب رابطاً جديداً من التطبيق: نسيت كلمة المرور.");
+  return false;
+}
+var linkOk=parseLink();
+async function exchangeCode(){
+  var verifier=null;
+  try{verifier=localStorage.getItem("hifz_pkce_verifier");}catch(e){}
+  var body={auth_code:code};
+  if(verifier)body.code_verifier=verifier;
+  var r=await fetch(SB+"/auth/v1/token?grant_type=pkce",{method:"POST",
+    headers:{apikey:ANON,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  var d=await r.json().catch(function(){return{}});
+  if(!r.ok||!d.access_token)throw new Error("expired");
+  token=d.access_token;
+}
+async function save(){
+  var pw=document.getElementById("pw").value;
+  var pw2=document.getElementById("pw2").value;
+  var btn=document.getElementById("btn");
+  if(!linkOk){show("err","رابط الاستعادة انتهى أو غير صحيح — اطلب رابطاً جديداً من التطبيق: نسيت كلمة المرور.");return;}
+  if(!pw||pw.length<6){show("err","كلمة المرور لازم تكون 6 حروف أو أرقام على الأقل.");return;}
+  if(pw!==pw2){show("err","كلمتا المرور ما متطابقتين — اكتبهما زي بعض بالضبط.");return;}
+  btn.disabled=true;show("ok","جارٍ الحفظ…");
+  try{
+    if(!token&&code)await exchangeCode();
+    var r=await fetch(SB+"/auth/v1/user",{method:"PUT",
+      headers:{apikey:ANON,Authorization:"Bearer "+token,"Content-Type":"application/json"},
+      body:JSON.stringify({password:pw})});
+    var d=await r.json().catch(function(){return{}});
+    if(!r.ok){
+      var m=(d&&(d.msg||d.message||d.error_description))||"";
+      if(/expired|invalid|jwt|token/i.test(m))show("err","رابط الاستعادة انتهى — اطلب رابطاً جديداً من التطبيق: نسيت كلمة المرور.");
+      else if(/password/i.test(m))show("err","كلمة المرور مرفوضة — جرّب كلمة أطول مختلفة.");
+      else show("err","ما اتحفظت كلمة المرور — جرّب تاني، ولو استمرت اطلب رابطاً جديداً من التطبيق.");
+      btn.disabled=false;return;
+    }
+    document.getElementById("pw").value="";document.getElementById("pw2").value="";
+    show("ok","تم ✅ اتغيّرت كلمة المرور. ارجع لتطبيق حلقة التحفيظ وادخل بكلمة المرور الجديدة.");
+  }catch(e){
+    show("err","رابط الاستعادة انتهى أو الاتصال انقطع — اطلب رابطاً جديداً من التطبيق وجرّب تاني.");
+    btn.disabled=false;
+  }
+}
+document.getElementById("btn").addEventListener("click",save);
+</script></body></html>
